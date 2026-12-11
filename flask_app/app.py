@@ -4883,7 +4883,8 @@ def radio_live():
         os.path.basename(p).replace('radio_', '').replace('.json', '')
         for p in glob.glob(os.path.join(_radio_dir, 'radio_*.json'))
     ], reverse=True)
-    return render_template('radio_live.html', entries=list(reversed(entries)), dates=dates)
+    return render_template('radio_live.html', entries=list(reversed(entries)), dates=dates,
+                            logged_in=bool(session.get('logged_in')))
 
 @app.route('/radio/archive/<date>')
 def radio_archive(date):
@@ -4894,7 +4895,8 @@ def radio_archive(date):
         os.path.basename(p).replace('radio_', '').replace('.json', '')
         for p in glob.glob(os.path.join(_radio_dir, 'radio_*.json'))
     ], reverse=True)
-    return render_template('radio_live.html', entries=list(reversed(entries)), dates=dates, viewing_date=date)
+    return render_template('radio_live.html', entries=list(reversed(entries)), dates=dates, viewing_date=date,
+                            logged_in=bool(session.get('logged_in')))
 
 @app.route('/api/radio/transcription', methods=['POST'])
 def radio_transcription():

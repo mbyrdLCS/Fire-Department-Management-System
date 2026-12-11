@@ -154,7 +154,7 @@
                 {% endfor %}
             </select>
             {% endif %}
-            <button class="btn-clear" id="btn-clear" onclick="clearLog()">Clear Today</button>
+            <button class="btn-clear" id="btn-clear" onclick="clearLog()" {% if logged_in %}style="display:block"{% endif %}>Clear Today</button>
         </div>
     </header>
 
@@ -181,11 +181,6 @@
 <script>
     let lastCount = {{ entries | length }};
     const isArchive = {{ 'true' if viewing_date is defined else 'false' }};
-
-    // Show clear button only if logged in (check via a quick auth probe)
-    fetch('/api/radio/clear', {method:'POST'})
-        .then(r => { if(r.status !== 403) document.getElementById('btn-clear').style.display='block'; })
-        .catch(() => {});
 
     function clearLog() {
         if (!confirm('Clear all transmissions for today?')) return;
