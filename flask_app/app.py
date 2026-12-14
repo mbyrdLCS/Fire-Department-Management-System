@@ -4877,6 +4877,9 @@ def _save_radio_log(entries, path=None):
 
 @app.route('/radio/live')
 def radio_live():
+    if not session.get('logged_in'):
+        flash('Please log in first!')
+        return redirect(url_for('admin'))
     with _radio_lock:
         entries = _load_radio_log()
     dates = sorted([
@@ -4888,6 +4891,9 @@ def radio_live():
 
 @app.route('/radio/archive/<date>')
 def radio_archive(date):
+    if not session.get('logged_in'):
+        flash('Please log in first!')
+        return redirect(url_for('admin'))
     path = os.path.join(_radio_dir, f'radio_{date}.json')
     with _radio_lock:
         entries = _load_radio_log(path)
@@ -4915,6 +4921,8 @@ def radio_transcription():
 
 @app.route('/api/radio/entries')
 def radio_entries():
+    if not session.get('logged_in'):
+        return jsonify({'error': 'unauthorized'}), 403
     with _radio_lock:
         entries = _load_radio_log()
     return jsonify(list(reversed(entries[-50:])))
