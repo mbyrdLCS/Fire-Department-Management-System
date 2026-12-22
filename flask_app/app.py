@@ -281,6 +281,21 @@ def index():
     categories = [cat['name'] for cat in db_helpers.get_all_categories()]
     return render_template('index.html', show_new_user_form=show_new_user_form, categories=categories)
 
+def get_kiosk_qr_context(kiosk_settings, base_url):
+    """Determine which QR code (if any) the kiosk/welcome screens should show, based on kiosk settings"""
+    qr_code_type = kiosk_settings.get('kiosk_qr_code', 'inventory')
+    show_qr = qr_code_type != 'none'
+
+    qr_url = ''
+    if qr_code_type == 'inventory':
+        qr_url = f'{base_url}/inventory'
+    elif qr_code_type == 'inspections':
+        qr_url = f'{base_url}/inspections'
+    elif qr_code_type == 'maintenance':
+        qr_url = f'{base_url}/maintenance'
+
+    return show_qr, qr_url, qr_code_type
+
 @app.route('/kiosk')
 def kiosk():
     """Kiosk mode - simplified check in/out interface for iPad"""
@@ -312,7 +327,17 @@ def kiosk():
             ff['is_checked_in'] = False
             ff['current_activity'] = None
 
-    return render_template('kiosk.html', firefighters=firefighters, categories=categories)
+    kiosk_settings = db_helpers.get_kiosk_settings()
+    base_url = request.url_root.rstrip('/')
+    show_qr, qr_url, qr_type = get_kiosk_qr_context(kiosk_settings, base_url)
+
+    return render_template('kiosk.html',
+                         firefighters=firefighters,
+                         categories=categories,
+                         kiosk_settings=kiosk_settings,
+                         show_qr=show_qr,
+                         qr_url=qr_url,
+                         qr_type=qr_type)
 
 @app.route('/register', methods=['POST'])
 def register():
@@ -343,22 +368,8 @@ def welcome():
 
     # Get kiosk settings
     kiosk_settings = db_helpers.get_kiosk_settings()
-
-    # Determine which QR code to show based on settings
-    qr_code_type = kiosk_settings.get('kiosk_qr_code', 'inventory')
-    show_qr = qr_code_type != 'none'
-
-    # Get base URL for QR code
     base_url = request.url_root.rstrip('/')
-
-    # Determine QR URL based on type
-    qr_url = ''
-    if qr_code_type == 'inventory':
-        qr_url = f'{base_url}/inventory'
-    elif qr_code_type == 'inspections':
-        qr_url = f'{base_url}/inspections'
-    elif qr_code_type == 'maintenance':
-        qr_url = f'{base_url}/maintenance'
+    show_qr, qr_url, qr_code_type = get_kiosk_qr_context(kiosk_settings, base_url)
 
     return render_template('welcome.html',
                          firefighter_name=firefighter_name,
