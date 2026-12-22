@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SVVFD Kiosk - Check In/Out</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f1f5;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b00 0%, #ff8533 100%);
+            color: white;
+            padding: 18px 20px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .header .subtitle {
+            font-size: 15px;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        .admin-link {
+            position: absolute;
+            top: 18px;
+            right: 20px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .admin-link:active {
+            background: rgba(255,255,255,0.35);
+        }
+
+        .layout {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 20px;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 15px;
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e0e0e6;
+            border-radius: 10px;
+            font-size: 22px;
+            background: white;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #ff6b00;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .btn {
+            padding: 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s;
+            color: white;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-checkin {
+            background: #2e9e5b;
+        }
+
+        .btn-checkout {
+            background: #d64545;
+        }
+
+        .status-card .status-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .status-count {
+            font-size: 40px;
+            font-weight: 800;
+            color: #2e9e5b;
+        }
+
+        .status-label {
+            font-size: 15px;
+            color: #777;
+            font-weight: 600;
+        }
+
+        .on-duty-list {
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .person-item {
+            background: #f7f7fa;
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .person-item .name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .person-item .activity {
+            font-size: 12px;
+            color: #666;
+            background: #e8e8ee;
+            padding: 4px 10px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+
+        .no-one {
+            text-align: center;
+            color: #999;
+            padding: 20px 0;
+            font-size: 14px;
+        }
+
+        .flash-message {
+            background: #2e9e5b;
+            color: white;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 0 20px 0;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .flash-message.error {
+            background: #d64545;
+        }
+
+        .qr-card {
+            text-align: center;
+        }
+
+        .qr-card .card-title {
+            margin-bottom: 8px;
+        }
+
+        .qr-card .qr-instruction {
+            font-size: 14px;
+            color: #777;
+            margin-bottom: 16px;
+        }
+
+        .qr-code-wrap {
+            background: white;
+            border: 2px solid #f0f1f5;
+            border-radius: 14px;
+            padding: 16px;
+            display: inline-block;
+        }
+
+        .qr-code-wrap img, .qr-code-wrap canvas {
+            display: block;
+        }
+
+        .success-animation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 40px 60px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 2000;
+            text-align: center;
+            transition: transform 0.3s;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow: hidden;
+        }
+
+        .success-animation.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .success-animation .icon {
+            font-size: 64px;
+            margin-bottom: 10px;
+            color: #2e9e5b;
+        }
+
+        .success-animation .text {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        /* Stack into one column below ~1000px (portrait iPad / phones) */
+        @media (max-width: 1000px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .form-group input,
+            .form-group select {
+                font-size: 18px;
+            }
+
+            .btn {
+                font-size: 17px;
+                padding: 18px;
+            }
+        }
+
+        button, a {
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="{{ url_for('index') }}" class="admin-link">Admin</a>
+        <h1>🚒 SVVFD Kiosk</h1>
+        <div class="subtitle">Enter your firefighter number to check in or out</div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="flash-message {{ 'error' if category == 'error' else '' }}" style="margin-top: 16px;">
+                {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="layout">
+        <div class="column">
+            <div class="card">
+                <h2 class="card-title">Check In / Check Out</h2>
+
+                <form id="kioskForm">
+                    <div class="form-group">
+                        <label for="firefighter_number">Firefighter Number:</label>
+                        <input type="number"
+                               id="firefighter_number"
+                               name="firefighter_number"
+                               placeholder="Enter your number"
+                               required
+                               autofocus
+                               autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="activity">Activity:</label>
+                        <select name="activity" id="activity" required>
+                            {% for category in categories %}
+                            <option value="{{ category }}" {% if loop.first %}selected{% endif %}>
+                                {{ category }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn btn-checkin" onclick="submitAction('checkin')">
+                            ✓ Check In
+                        </button>
+                        <button type="button" class="btn btn-checkout" onclick="submitAction('checkout')">
+                            ✗ Check Out
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card status-card">
+                <h2 class="card-title">Currently On Duty</h2>
+                <div class="status-row">
+                    <div class="status-count">{{ firefighters|selectattr('is_checked_in')|list|length }}</div>
+                    <div class="status-label">on duty</div>
+                </div>
+
+                <div class="on-duty-list">
+                    {% set on_duty = firefighters|selectattr('is_checked_in')|sort(attribute='full_name')|list %}
+                    {% if on_duty %}
+                        {% for ff in on_duty %}
+                        <div class="person-item">
+                            <div class="name">#{{ ff.fireman_number }} - {{ ff.full_name }}</div>
+                            <div class="activity">{{ ff.current_activity }}</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-one">No one is currently checked in.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if show_qr %}
+        <div class="column">
+            <div class="card qr-card">
+                <h2 class="card-title">📱 Scan With Your Phone</h2>
+                <div class="qr-instruction">{{ kiosk_settings.kiosk_message }}</div>
+                <div class="qr-code-wrap" id="qr-code"></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Success Animation -->
+    <div class="success-animation" id="successAnimation">
+        <div class="icon" id="successIcon">✓</div>
+        <div class="text" id="successText"></div>
+    </div>
+
+    <!-- Registration Modal -->
+    <div class="modal-overlay" id="registrationModal">
+        <div class="modal-content">
+            <h2 style="text-align: center; color: #333; margin-bottom: 20px;">Register New Firefighter</h2>
+            <p style="text-align: center; color: #666; margin-bottom: 25px;">
+                Number <span id="regNumber" style="font-weight: 700; color: #ff6b00;"></span> not found. Please register.
+            </p>
+
+            <form id="registrationForm">
+                <input type="hidden" id="regFirefighterNumber" name="fireman_number">
+
+                <div class="form-group">
+                    <label for="regFullName">Full Name:</label>
+                    <input type="text"
+                           id="regFullName"
+                           name="full_name"
+                           placeholder="Enter full name"
+                           required
+                           style="width: 100%; padding: 15px; border: 2px solid #e0e0e6; border-radius: 10px; font-size: 18px;">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-checkin">
+                        ✓ Register
+                    </button>
+                    <button type="button" class="btn btn-cancel" onclick="closeRegistrationModal()" style="background: #999;">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <style>
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 35px;
+            max-width: 550px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-height: 85vh;
+            overflow-y: auto;
+            margin: auto;
+        }
+
+        .btn-cancel {
+            padding: 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            color: white;
+        }
+
+        .btn-cancel:active {
+            transform: scale(0.96);
+        }
+    </style>
+
+    <script>
+        {% if show_qr %}
+        new QRCode(document.getElementById('qr-code'), {
+            text: '{{ qr_url }}',
+            width: 220,
+            height: 220,
+            colorDark: '#000000',
+            colorLight: '#ffffff'
+        });
+        {% endif %}
+
+        function submitAction(action) {
+            const form = document.getElementById('kioskForm');
+            const firefighterNumber = document.getElementById('firefighter_number').value;
+            const activity = document.getElementById('activity').value;
+
+            if (!firefighterNumber) {
+                alert('Please enter your firefighter number');
+                return;
+            }
+
+            if (!activity) {
+                alert('Please select an activity');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('firefighter_number', firefighterNumber);
+            formData.append('action', action);
+            formData.append('activity', activity);
+
+            fetch('{{ url_for("clock_in_out") }}', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.redirect) {
+                        window.location.href = data.redirect;
+                        return;
+                    }
+                    showSuccess(action);
+                    form.reset();
+                    document.getElementById('activity').selectedIndex = 0;
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000);
+                } else if (data.needs_registration) {
+                    showRegistrationModal(data.firefighter_number);
+                } else {
+                    alert(data.message || 'An error occurred');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            });
+        }
+
+        function showSuccess(action) {
+            const text = document.getElementById('successText');
+            const animation = document.getElementById('successAnimation');
+
+            text.textContent = action === 'checkin' ? 'Checked In!' : 'Checked Out!';
+
+            animation.classList.add('show');
+            setTimeout(() => {
+                animation.classList.remove('show');
+            }, 1800);
+        }
+
+        function showRegistrationModal(firefighterNumber) {
+            document.getElementById('regNumber').textContent = '#' + firefighterNumber;
+            document.getElementById('regFirefighterNumber').value = firefighterNumber;
+            document.getElementById('registrationModal').classList.add('show');
+            document.getElementById('regFullName').focus();
+        }
+
+        function closeRegistrationModal() {
+            document.getElementById('registrationModal').classList.remove('show');
+            document.getElementById('registrationForm').reset();
+            document.getElementById('kioskForm').reset();
+            document.getElementById('activity').selectedIndex = 0;
+            document.getElementById('firefighter_number').focus();
+        }
+
+        document.getElementById('registrationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+
+            fetch('{{ url_for("kiosk_register") }}', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    closeRegistrationModal();
+                    alert(data.message + ' You can now check in!');
+                    document.getElementById('firefighter_number').value = formData.get('fireman_number');
+                    document.getElementById('firefighter_number').focus();
+                } else {
+                    alert(data.message || 'Registration failed');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred during registration.');
+            });
+        });
+
+        document.getElementById('kioskForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+        });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>

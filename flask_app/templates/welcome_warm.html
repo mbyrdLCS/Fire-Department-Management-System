@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Welcome - SVVFD</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f1f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        body.horizontal {
+            padding: 15px 40px;
+        }
+
+        body.vertical {
+            padding: 30px 20px;
+        }
+
+        .welcome-container {
+            background: white;
+            border-radius: 20px;
+            padding: 45px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .welcome-icon {
+            font-size: 64px;
+            margin-bottom: 14px;
+        }
+
+        .welcome-title {
+            font-size: 28px;
+            color: #444;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .welcome-name {
+            font-size: 42px;
+            color: #ff6b00;
+            margin-bottom: 24px;
+            font-weight: 800;
+        }
+
+        .welcome-message {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 26px;
+            line-height: 1.5;
+        }
+
+        .qr-section {
+            background: #f7f7fa;
+            border: 2px solid #f0f1f5;
+            border-radius: 15px;
+            padding: 26px;
+            margin-bottom: 26px;
+        }
+
+        .qr-title {
+            color: #1a1a2e;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .qr-code {
+            background: white;
+            padding: 16px;
+            border-radius: 10px;
+            display: inline-block;
+            margin-bottom: 12px;
+        }
+
+        .qr-instruction {
+            color: #777;
+            font-size: 14px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 18px 32px;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b00 0%, #ff8533 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .countdown {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #999;
+        }
+
+        .countdown-number {
+            font-weight: 700;
+            color: #ff6b00;
+        }
+
+        @media (max-width: 768px) {
+            .welcome-container {
+                padding: 30px 20px;
+            }
+
+            .welcome-title {
+                font-size: 24px;
+            }
+
+            .welcome-name {
+                font-size: 32px;
+            }
+
+            .welcome-message {
+                font-size: 16px;
+            }
+
+            .qr-title {
+                font-size: 18px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="{{ kiosk_settings.kiosk_orientation }}">
+    <div class="welcome-container">
+        <div class="welcome-icon">👋</div>
+        <div class="welcome-title">Welcome Back,</div>
+        <div class="welcome-name">{{ firefighter_name }}</div>
+
+        <div class="welcome-message">
+            {% if show_qr %}
+                {{ kiosk_settings.kiosk_message }}
+            {% else %}
+                You're all checked in for {{ activity }}!
+            {% endif %}
+        </div>
+
+        {% if show_qr %}
+        <div class="qr-section">
+            <div class="qr-title">📱 Scan With Your Phone</div>
+            <div class="qr-code" id="qr-code"></div>
+            <div class="qr-instruction">This QR code is always on the kiosk screen too — open your camera app and point it here.</div>
+        </div>
+        {% endif %}
+
+        <div class="button-group">
+            <a href="{{ url_for('kiosk') }}" class="btn btn-primary">
+                ➕ Check In Another Firefighter
+            </a>
+            <a href="{{ url_for('kiosk') }}" class="btn btn-secondary">
+                ← Back to Kiosk
+            </a>
+        </div>
+
+        <div class="countdown">
+            Returning to kiosk in <span class="countdown-number" id="countdown">{{ kiosk_settings.kiosk_timeout_seconds }}</span> seconds...
+        </div>
+    </div>
+
+    <script>
+        {% if show_qr %}
+        new QRCode(document.getElementById('qr-code'), {
+            text: '{{ qr_url }}',
+            width: 200,
+            height: 200,
+            colorDark: '#000000',
+            colorLight: '#ffffff'
+        });
+        {% endif %}
+
+        let timeLeft = {{ kiosk_settings.kiosk_timeout_seconds }};
+        const countdownElement = document.getElementById('countdown');
+
+        const countdown = setInterval(() => {
+            timeLeft--;
+            countdownElement.textContent = timeLeft;
+
+            if (timeLeft <= 0) {
+                clearInterval(countdown);
+                window.location.href = "{{ url_for('kiosk') }}";
+            }
+        }, 1000);
+
+        document.querySelectorAll('.btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                clearInterval(countdown);
+            });
+        });
+    </script>
+</body>
+</html>
