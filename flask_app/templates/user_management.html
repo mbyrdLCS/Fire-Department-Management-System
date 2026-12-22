@@ -170,7 +170,7 @@
 
         <div class="alert alert-info">
             <strong>ℹ️ About User Accounts:</strong><br>
-            All users are created as <strong>Admins</strong> with full system access. This includes viewing, editing, managing inventory, vehicles, maintenance, and user management.
+            Users can be <strong>Administrators</strong> (full system access) or <strong>Limited Access</strong> (only the specific areas you choose). Set this when adding a user, or any time afterward from Edit.
         </div>
 
         <div class="users-card">
@@ -211,7 +211,7 @@
                             {% endif %}
                         </td>
                         <td>
-                            <button class="btn btn-primary btn-sm" onclick='editUser({{ user.id }}, {{ user.username|tojson }}, {{ user.full_name|tojson }}, {{ (user.email or "")|tojson }})'>Edit</button>
+                            <button class="btn btn-primary btn-sm" onclick='editUser({{ user.id }}, {{ user.username|tojson }}, {{ user.full_name|tojson }}, {{ (user.email or "")|tojson }}, {{ user.role|tojson }}, {{ (user.permissions or "")|tojson }})'>Edit</button>
                             {% if user.id != current_user_id %}
                                 <button class="btn btn-danger btn-sm" onclick="deactivateUser({{ user.id }}, '{{ user.username }}')">Deactivate</button>
                             {% endif %}
@@ -241,6 +241,29 @@
                 <div class="form-group">
                     <label>Email</label>
                     <input type="email" name="email" id="editEmail">
+                </div>
+                <hr style="margin: 20px 0; border-color: #eee;">
+                <p style="font-weight: 600; margin-bottom: 10px; color: #555;">Account Type</p>
+                <div class="form-group">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal; margin-right: 20px;">
+                        <input type="radio" name="account_type" value="admin" id="editAccountTypeAdmin" onchange="toggleAreaCheckboxes()" style="width: auto;">
+                        Administrator <span style="color: #999; font-size: 12px;">(full access)</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal;">
+                        <input type="radio" name="account_type" value="limited" id="editAccountTypeLimited" onchange="toggleAreaCheckboxes()" style="width: auto;">
+                        Limited Access <span style="color: #999; font-size: 12px;">(choose areas below)</span>
+                    </label>
+                </div>
+                <div class="form-group" id="editAreaCheckboxes" style="display: none;">
+                    <label>Areas this user can access</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 6px;">
+                        {% for key, display_label in feature_areas %}
+                        <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal;">
+                            <input type="checkbox" name="area_{{ key }}" class="edit-area-checkbox" value="1" style="width: auto;">
+                            {{ display_label }}
+                        </label>
+                        {% endfor %}
+                    </div>
                 </div>
                 <hr style="margin: 20px 0; border-color: #eee;">
                 <p style="font-weight: 600; margin-bottom: 10px; color: #555;">Reset Password <span style="font-weight: normal; font-size: 12px;">(leave blank to keep current)</span></p>
@@ -283,7 +306,28 @@
                     <input type="password" name="password" required>
                     <small>User will be required to change on first login</small>
                 </div>
-                <input type="hidden" name="role" value="admin">
+                <p style="font-weight: 600; margin-bottom: 10px; color: #555;">Account Type</p>
+                <div class="form-group">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal; margin-right: 20px;">
+                        <input type="radio" name="account_type" value="admin" checked onchange="toggleAddAreaCheckboxes()" style="width: auto;">
+                        Administrator <span style="color: #999; font-size: 12px;">(full access)</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal;">
+                        <input type="radio" name="account_type" value="limited" onchange="toggleAddAreaCheckboxes()" style="width: auto;">
+                        Limited Access <span style="color: #999; font-size: 12px;">(choose areas below)</span>
+                    </label>
+                </div>
+                <div class="form-group" id="addAreaCheckboxes" style="display: none;">
+                    <label>Areas this user can access</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 6px;">
+                        {% for key, display_label in feature_areas %}
+                        <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: normal;">
+                            <input type="checkbox" name="area_{{ key }}" value="1" style="width: auto;">
+                            {{ display_label }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
                 <button type="submit" class="btn btn-success" style="width: 100%;">Create User</button>
             </form>
         </div>
@@ -298,14 +342,36 @@
             document.getElementById('addUserModal').classList.remove('active');
         }
 
-        function editUser(userId, username, fullName, email) {
+        function toggleAddAreaCheckboxes() {
+            const limited = document.querySelector('#addUserModal input[name="account_type"][value="limited"]').checked;
+            document.getElementById('addAreaCheckboxes').style.display = limited ? 'block' : 'none';
+        }
+
+        function editUser(userId, username, fullName, email, role, permissions) {
             document.getElementById('editUserId').value = userId;
             document.getElementById('editUsername').value = username;
             document.getElementById('editFullName').value = fullName;
             document.getElementById('editEmail').value = email;
             document.getElementById('editPassword').value = '';
             document.getElementById('editConfirmPassword').value = '';
+
+            const isAdmin = role === 'admin';
+            document.getElementById('editAccountTypeAdmin').checked = isAdmin;
+            document.getElementById('editAccountTypeLimited').checked = !isAdmin;
+
+            const checkedAreas = (permissions || '').split(',').map(a => a.trim()).filter(Boolean);
+            document.querySelectorAll('.edit-area-checkbox').forEach(cb => {
+                const key = cb.name.replace('area_', '');
+                cb.checked = checkedAreas.includes(key);
+            });
+            toggleAreaCheckboxes();
+
             document.getElementById('editUserModal').classList.add('active');
+        }
+
+        function toggleAreaCheckboxes() {
+            const limited = document.getElementById('editAccountTypeLimited').checked;
+            document.getElementById('editAreaCheckboxes').style.display = limited ? 'block' : 'none';
         }
 
         function closeEditUserModal() {

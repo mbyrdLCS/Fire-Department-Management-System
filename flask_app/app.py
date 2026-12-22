@@ -24,6 +24,7 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, 
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from werkzeug.utils import secure_filename
+from functools import wraps
 
 # Load environment variables - try multiple paths for different environments
 env_paths = [
@@ -281,6 +282,43 @@ def index():
     categories = [cat['name'] for cat in db_helpers.get_all_categories()]
     return render_template('index.html', show_new_user_form=show_new_user_form, categories=categories)
 
+# Feature areas a "Limited Access" user can be individually granted. Admin accounts bypass
+# this entirely (see require_permission below). Key -> display label shown on the edit-user form.
+FEATURE_AREAS = [
+    ('maintenance', 'Vehicle Maintenance'),
+    ('inspections', 'Vehicle Inspections'),
+    ('scba', 'SCBA Bottles'),
+    ('hose_testing', 'Hose Testing'),
+    ('hydrants', 'Hydrants'),
+    ('inventory', 'Inventory'),
+    ('vehicles_admin', 'Vehicles & Stations Admin'),
+    ('radio', 'Radio'),
+    ('kiosk_settings', 'Kiosk Settings'),
+    ('user_management', 'User Management'),
+    ('reports', 'Reports & Exports'),
+    ('backups', 'Backups'),
+]
+
+def require_permission(area):
+    """Gate a route behind a feature area. Admins always pass; Limited Access users need
+    that area checked on their account (see FEATURE_AREAS / edit_user)."""
+    def decorator(f):
+        @wraps(f)
+        def wrapped(*args, **kwargs):
+            if not session.get('logged_in'):
+                flash('Please log in first!')
+                return redirect(url_for('admin'))
+
+            if session.get('role') != 'admin':
+                user = db_helpers.get_user_by_username(session.get('username'))
+                if not db_helpers.user_has_permission(user, area):
+                    flash('You do not have access to that area. Ask an admin to grant it.')
+                    return redirect(url_for('admin_panel'))
+
+            return f(*args, **kwargs)
+        return wrapped
+    return decorator
+
 KIOSK_THEMES = {'console', 'warm'}
 
 def get_kiosk_theme(kiosk_settings):
@@ -520,6 +558,7 @@ def kiosk_register():
         return jsonify({'success': False, 'message': 'An error occurred during registration'})
 
 @app.route('/admin/kiosk-settings')
+@require_permission('kiosk_settings')
 def kiosk_settings():
     """Kiosk settings management page"""
     if not session.get('logged_in'):
@@ -669,7 +708,14 @@ def admin_panel():
         logger.error(f"Error sorting logs: {str(e)}", exc_info=True)
         # If sorting fails, just use unsorted list
 
-    return render_template('admin.html', user_data=user_data, categories=categories_list, all_logs=all_logs, current_year=datetime.now().year)
+    is_admin = session.get('role') == 'admin'
+    permitted_areas = set()
+    if not is_admin:
+        current_user = db_helpers.get_user_by_username(session.get('username'))
+        permitted_areas = set((current_user.get('permissions') or '').split(',')) if current_user else set()
+
+    return render_template('admin.html', user_data=user_data, categories=categories_list, all_logs=all_logs,
+                         current_year=datetime.now().year, is_admin=is_admin, permitted_areas=permitted_areas)
 
 @app.route('/update_hours', methods=['POST'])
 def update_hours():
@@ -824,6 +870,7 @@ def delete_log():
 # =====================================================
 
 @app.route('/admin/users')
+@require_permission('user_management')
 def user_management():
     """User management page - admin only"""
     if not session.get('logged_in'):
@@ -833,7 +880,7 @@ def user_management():
     try:
         users = db_helpers.get_all_users()
         current_user_id = session.get('user_id')  # Will add this to session in login update
-        return render_template('user_management.html', users=users, current_user_id=current_user_id)
+        return render_template('user_management.html', users=users, current_user_id=current_user_id, feature_areas=FEATURE_AREAS)
     except Exception as e:
         logger.error(f"User management error: {str(e)}", exc_info=True)
         flash('Error loading user management page.')
@@ -850,7 +897,9 @@ def add_user():
         username = request.form['username'].strip()
         full_name = request.form['full_name'].strip()
         email = request.form.get('email', '').strip() or None
-        role = 'admin'  # All users are created as admins
+        account_type = request.form.get('account_type', 'admin')
+        role = 'admin' if account_type == 'admin' else 'viewer'
+        permissions = ','.join(key for key, _ in FEATURE_AREAS if request.form.get(f'area_{key}'))
         password = request.form['password']
 
         # Validate inputs
@@ -869,6 +918,7 @@ def add_user():
             password_hash=password_hash,
             role=role,
             email=email,
+            permissions=permissions,
             created_by=created_by
         )
 
@@ -932,16 +982,31 @@ def edit_user():
         username = request.form['username'].strip()
         new_password = request.form.get('new_password', '').strip()
         confirm_password = request.form.get('confirm_password', '').strip()
+        account_type = request.form.get('account_type', 'admin')
+        checked_areas = [key for key, _ in FEATURE_AREAS if request.form.get(f'area_{key}')]
 
         if not username or not full_name:
             flash('Username and full name are required!')
             return redirect(url_for('user_management'))
 
+        if account_type not in ('admin', 'limited'):
+            flash('Invalid account type')
+            return redirect(url_for('user_management'))
+
+        if account_type != 'admin' and user_id == session.get('user_id'):
+            flash("You can't remove your own administrator access.")
+            return redirect(url_for('user_management'))
+
+        role = 'admin' if account_type == 'admin' else 'viewer'
+        permissions = ','.join(checked_areas)
+
         success, message = db_helpers.update_user(
             user_id,
             username=username,
             full_name=full_name,
-            email=email
+            email=email,
+            role=role,
+            permissions=permissions
         )
 
         if not success:
@@ -2167,6 +2232,7 @@ def get_firefighter_logs(fireman_number):
 # ========== VEHICLE INSPECTION ROUTES ==========
 
 @app.route('/inspections')
+@require_permission('inspections')
 def inspections_menu():
     """Vehicle inspections menu - select a vehicle"""
     # Get optional station filter from query parameters
@@ -2315,6 +2381,7 @@ def inspection_history(vehicle_id):
 # ========== MAINTENANCE ROUTES ==========
 
 @app.route('/maintenance')
+@require_permission('maintenance')
 def maintenance_menu():
     """Maintenance menu - select a vehicle"""
     vehicles = db_helpers.get_all_vehicles(include_inactive=True)
@@ -2434,6 +2501,7 @@ def maintenance_history(vehicle_id):
 # ========== INVENTORY ROUTES ==========
 
 @app.route('/inventory')
+@require_permission('inventory')
 def inventory_menu():
     """Inventory management menu - select station or vehicle"""
     stations = db_helpers.get_all_stations()
@@ -2676,6 +2744,7 @@ def create_inventory_item():
 # ========== VEHICLE MANAGEMENT ROUTES ==========
 
 @app.route('/admin/vehicles')
+@require_permission('vehicles_admin')
 def manage_vehicles():
     """Manage vehicles - view, add, edit"""
     vehicles = db_helpers.get_all_vehicles(include_inactive=True)
@@ -3406,6 +3475,7 @@ def env_check():
     return html
 
 @app.route('/admin/backups')
+@require_permission('backups')
 def backup_management():
     """Backup management page"""
     if not session.get('logged_in'):
@@ -3598,6 +3668,7 @@ def update_backup_settings():
 # ========== REPORTS ROUTES ==========
 
 @app.route('/reports')
+@require_permission('reports')
 def reports_menu():
     """Reports menu page"""
     return render_template('reports_menu.html')
@@ -4513,6 +4584,7 @@ def inventory_value_report():
 # ========== ISO HOSE TESTING ROUTES ==========
 
 @app.route('/iso-hose-testing')
+@require_permission('hose_testing')
 def iso_hose_testing():
     """Main ISO hose testing page"""
     if not session.get('logged_in'):
@@ -4983,6 +5055,7 @@ def _save_radio_log(entries, path=None):
         json.dump(entries, f)
 
 @app.route('/radio/live')
+@require_permission('radio')
 def radio_live():
     if not session.get('logged_in'):
         flash('Please log in first!')
@@ -5045,6 +5118,7 @@ def radio_clear():
 # ========== SCBA AIR BOTTLE ROUTES ==========
 
 @app.route('/scba')
+@require_permission('scba')
 def scba_bottles():
     if not session.get('logged_in'):
         return redirect(url_for('admin'))
@@ -5271,6 +5345,7 @@ def _hydrant_form():
 
 
 @app.route('/hydrants')
+@require_permission('hydrants')
 def hydrants():
     if not session.get('logged_in'):
         return redirect(url_for('admin'))

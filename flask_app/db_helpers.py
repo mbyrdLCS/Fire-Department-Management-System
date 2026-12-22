@@ -3701,12 +3701,12 @@ def get_all_users():
     cursor = conn.cursor()
     
     cursor.execute('''
-        SELECT id, username, email, full_name, role, is_active, 
-               last_login, created_at
+        SELECT id, username, email, full_name, role, is_active,
+               last_login, created_at, permissions
         FROM users
         ORDER BY created_at DESC
     ''')
-    
+
     users = []
     for row in cursor.fetchall():
         users.append({
@@ -3717,7 +3717,8 @@ def get_all_users():
             'role': row[4],
             'is_active': row[5],
             'last_login': row[6],
-            'created_at': row[7]
+            'created_at': row[7],
+            'permissions': row[8] or ''
         })
     
     conn.close()
