@@ -82,6 +82,58 @@ os.makedirs(MAINTENANCE_UPLOAD_FOLDER, exist_ok=True)
 def allowed_invoice_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_INVOICE_EXTENSIONS
 
+def send_new_user_email(to_email, username, full_name, temp_password):
+    """Email a newly created user their login/temp password. Raises on failure."""
+    import smtplib
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+
+    smtp_from = os.environ.get('SMTP_FROM_EMAIL', 'springvfd.alerts@gmail.com')
+    smtp_pass = os.environ.get('SMTP_APP_PASSWORD', '')
+    login_url = 'https://michealhelps.pythonanywhere.com/admin'
+
+    html_body = f"""
+    <!DOCTYPE html><html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f1f5f9;margin:0;padding:20px;">
+    <div style="max-width:560px;margin:0 auto;background:white;border-radius:12px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+      <div style="background:linear-gradient(135deg,#1e3a5f,#2563eb);padding:24px 28px;color:white;">
+        <div style="font-size:1.3rem;font-weight:700;">Fire Department Management System</div>
+        <div style="font-size:0.85rem;opacity:0.8;margin-top:4px;">Your account is ready</div>
+      </div>
+      <div style="padding:24px 28px;">
+        <p>Hi {full_name},</p>
+        <p>An account was created for you on the Fire Department Management System. Here's how to log in:</p>
+        <table style="border-collapse:collapse;margin:16px 0;">
+          <tr><td style="padding:4px 12px 4px 0;color:#64748b;">Username:</td><td style="font-weight:600;">{username}</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;color:#64748b;">Temporary password:</td><td style="font-weight:600;">{temp_password}</td></tr>
+        </table>
+        <p style="color:#dc2626;font-size:0.9em;">You'll be asked to pick a new password the first time you log in.</p>
+        <div style="margin-top:24px;text-align:center;">
+          <a href="{login_url}" style="background:#2563eb;color:white;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block;">Log In</a>
+        </div>
+      </div>
+      <div style="background:#f8fafc;padding:14px 28px;text-align:center;font-size:0.78rem;color:#94a3b8;">
+        Spring Valley Volunteer Fire Department
+      </div>
+    </div>
+    </body></html>"""
+
+    plain = (f"Hi {full_name},\n\n"
+             f"An account was created for you on the Fire Department Management System.\n\n"
+             f"Username: {username}\n"
+             f"Temporary password: {temp_password}\n\n"
+             f"You'll be asked to pick a new password the first time you log in.\n\n"
+             f"Log in here: {login_url}")
+
+    msg = MIMEMultipart('alternative')
+    msg['Subject'] = 'Your Fire Department Management System Login'
+    msg['From'] = f'SVVFD Alerts <{smtp_from}>'
+    msg['To'] = to_email
+    msg.attach(MIMEText(plain, 'plain'))
+    msg.attach(MIMEText(html_body, 'html'))
+    with smtplib.SMTP_SSL('smtp.gmail.com', 465) as server:
+        server.login(smtp_from, smtp_pass)
+        server.sendmail(smtp_from, to_email, msg.as_string())
+
 # Timezone configuration
 central = pytz.timezone('America/Chicago')
 
@@ -795,6 +847,14 @@ def add_user():
         if success:
             flash(f'User "{username}" created successfully! They must change their password on first login.')
             logger.info(f"New user created: {username} ({role}) by user_id={created_by}")
+
+            if email:
+                try:
+                    send_new_user_email(email, username, full_name, password)
+                    flash(f'Login details emailed to {email}.')
+                except Exception as e:
+                    logger.error(f"New user email failed for {username}: {str(e)}")
+                    flash(f'User created, but the login email could not be sent ({e}). Share the password with them directly.')
         else:
             flash(f'Error creating user: {message}')
 
