@@ -6,6 +6,20 @@
     <title>SVVFD Kiosk - Check In/Out</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
+        :root {
+            --bg: #0c0f14;
+            --panel: #161b24;
+            --panel-border: #272e3a;
+            --text: #e8eaed;
+            --text-dim: #8a93a3;
+            --text-faint: #5a6372;
+            --accent: #c0392b;
+            --green: #2e9e5b;
+            --green-dim: #1f6e40;
+            --red: #c0392b;
+            --red-dim: #8f2a20;
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -13,169 +27,239 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        html, body {
+            height: 100%;
+        }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #f0f1f5;
-            min-height: 100vh;
-            overflow-x: hidden;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
         }
 
-        .header {
-            background: linear-gradient(135deg, #ff6b00 0%, #ff8533 100%);
-            color: white;
-            padding: 18px 20px;
-            text-align: center;
-            position: relative;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        .topbar {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--panel-border);
         }
 
-        .header h1 {
-            font-size: 28px;
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand .mark {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            background: var(--accent);
+        }
+
+        .brand .name {
+            font-size: 18px;
             font-weight: 700;
+            letter-spacing: 0.5px;
         }
 
-        .header .subtitle {
-            font-size: 15px;
-            opacity: 0.9;
-            margin-top: 4px;
+        .brand .label {
+            font-size: 12px;
+            color: var(--text-faint);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            border-left: 1px solid var(--panel-border);
+            padding-left: 12px;
+            margin-left: 2px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .clock {
+            font-variant-numeric: tabular-nums;
+            font-size: 18px;
+            color: var(--text-dim);
+            letter-spacing: 0.5px;
         }
 
         .admin-link {
-            position: absolute;
-            top: 18px;
-            right: 20px;
-            padding: 8px 16px;
-            background: rgba(255,255,255,0.2);
-            color: white;
+            padding: 7px 14px;
+            border: 1px solid var(--panel-border);
+            color: var(--text-dim);
             text-decoration: none;
-            border-radius: 8px;
+            border-radius: 6px;
+            font-size: 12px;
             font-weight: 600;
-            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
         }
 
         .admin-link:active {
-            background: rgba(255,255,255,0.35);
+            background: var(--panel);
+        }
+
+        .flash-message {
+            flex: 0 0 auto;
+            background: var(--green-dim);
+            color: #d8f5e2;
+            padding: 10px 24px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .flash-message.error {
+            background: var(--red-dim);
+            color: #ffe0dc;
         }
 
         .layout {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
+            flex: 1 1 auto;
             display: grid;
-            grid-template-columns: 1.3fr 1fr;
-            gap: 20px;
+            grid-template-columns: 360px 1fr 320px;
+            gap: 1px;
+            background: var(--panel-border);
+            min-height: 0;
+            overflow: hidden;
         }
 
-        .column {
+        .panel {
+            background: var(--panel);
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            min-height: 0;
+            padding: 22px;
         }
 
-        .card {
-            background: white;
-            border-radius: 16px;
-            padding: 24px;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-        }
-
-        .card-title {
-            font-size: 20px;
+        .panel-title {
+            font-size: 11px;
             font-weight: 700;
-            color: #1a1a2e;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            color: var(--text-faint);
             margin-bottom: 18px;
-            text-align: center;
+            flex: 0 0 auto;
         }
 
+        /* Check-in panel */
         .form-group {
             margin-bottom: 16px;
+            flex: 0 0 auto;
         }
 
         .form-group label {
             display: block;
-            font-size: 15px;
+            font-size: 12px;
             font-weight: 600;
-            color: #444;
-            margin-bottom: 6px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 7px;
         }
 
         .form-group input,
         .form-group select {
             width: 100%;
-            padding: 16px;
-            border: 2px solid #e0e0e6;
-            border-radius: 10px;
-            font-size: 22px;
-            background: white;
-            transition: border-color 0.2s;
+            padding: 14px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            font-size: 24px;
+            background: #0f131a;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
             font-family: inherit;
+        }
+
+        .form-group select {
+            font-size: 17px;
+        }
+
+        .form-group input::placeholder {
+            color: var(--text-faint);
         }
 
         .form-group input:focus,
         .form-group select:focus {
             outline: none;
-            border-color: #ff6b00;
+            border-color: var(--accent);
         }
 
         .button-group {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-top: 18px;
+            gap: 10px;
+            margin-top: 6px;
+            flex: 0 0 auto;
         }
 
         .btn {
-            padding: 20px;
+            padding: 18px;
             border: none;
-            border-radius: 10px;
-            font-size: 20px;
+            border-radius: 8px;
+            font-size: 16px;
             font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
             cursor: pointer;
-            transition: transform 0.15s;
+            transition: filter 0.12s;
             color: white;
         }
 
         .btn:active {
-            transform: scale(0.96);
+            filter: brightness(0.85);
         }
 
         .btn-checkin {
-            background: #2e9e5b;
+            background: var(--green);
         }
 
         .btn-checkout {
-            background: #d64545;
+            background: var(--red);
         }
 
-        .status-card .status-row {
+        /* Roster panel */
+        .status-row {
             display: flex;
             align-items: baseline;
-            justify-content: center;
             gap: 10px;
             margin-bottom: 16px;
+            flex: 0 0 auto;
         }
 
         .status-count {
-            font-size: 40px;
+            font-size: 34px;
             font-weight: 800;
-            color: #2e9e5b;
+            color: var(--green);
+            font-variant-numeric: tabular-nums;
         }
 
         .status-label {
-            font-size: 15px;
-            color: #777;
-            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
         }
 
         .on-duty-list {
-            max-height: 240px;
+            flex: 1 1 auto;
             overflow-y: auto;
+            min-height: 0;
         }
 
         .person-item {
-            background: #f7f7fa;
+            background: #0f131a;
+            border: 1px solid var(--panel-border);
             padding: 12px 14px;
-            border-radius: 10px;
+            border-radius: 8px;
             margin-bottom: 8px;
             display: flex;
             justify-content: space-between;
@@ -185,59 +269,48 @@
         .person-item .name {
             font-size: 15px;
             font-weight: 600;
-            color: #333;
+            color: var(--text);
         }
 
         .person-item .activity {
-            font-size: 12px;
-            color: #666;
-            background: #e8e8ee;
+            font-size: 11px;
+            color: var(--text-dim);
+            background: #1c222d;
             padding: 4px 10px;
-            border-radius: 12px;
+            border-radius: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
             white-space: nowrap;
         }
 
         .no-one {
             text-align: center;
-            color: #999;
-            padding: 20px 0;
+            color: var(--text-faint);
+            padding: 24px 0;
             font-size: 14px;
         }
 
-        .flash-message {
-            background: #2e9e5b;
-            color: white;
-            padding: 16px;
-            border-radius: 12px;
-            margin: 0 20px 0;
-            text-align: center;
-            font-size: 17px;
-            font-weight: 600;
-        }
-
-        .flash-message.error {
-            background: #d64545;
-        }
-
-        .qr-card {
+        /* QR panel */
+        .qr-panel {
+            align-items: center;
             text-align: center;
         }
 
-        .qr-card .card-title {
-            margin-bottom: 8px;
+        .qr-panel .panel-title {
+            align-self: flex-start;
         }
 
-        .qr-card .qr-instruction {
-            font-size: 14px;
-            color: #777;
-            margin-bottom: 16px;
+        .qr-instruction {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-bottom: 18px;
+            line-height: 1.5;
         }
 
         .qr-code-wrap {
             background: white;
-            border: 2px solid #f0f1f5;
-            border-radius: 14px;
-            padding: 16px;
+            border-radius: 10px;
+            padding: 14px;
             display: inline-block;
         }
 
@@ -250,16 +323,13 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%) scale(0);
-            background: white;
-            padding: 40px 60px;
-            border-radius: 16px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            padding: 36px 56px;
+            border-radius: 12px;
             z-index: 2000;
             text-align: center;
-            transition: transform 0.3s;
-            max-width: 90vw;
-            max-height: 90vh;
-            overflow: hidden;
+            transition: transform 0.25s;
         }
 
         .success-animation.show {
@@ -267,60 +337,53 @@
         }
 
         .success-animation .icon {
-            font-size: 64px;
-            margin-bottom: 10px;
-            color: #2e9e5b;
+            font-size: 48px;
+            margin-bottom: 8px;
+            color: var(--green);
         }
 
         .success-animation .text {
-            font-size: 24px;
+            font-size: 20px;
             font-weight: 700;
-            color: #333;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
         }
 
-        /* Stack into one column below ~1000px (portrait iPad / phones) */
+        /* Fall back to a stacked, scrollable layout on narrower/portrait screens */
         @media (max-width: 1000px) {
+            body {
+                overflow-y: auto;
+            }
+
             .layout {
                 grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 500px) {
-            .header h1 {
-                font-size: 22px;
+                grid-auto-rows: min-content;
             }
 
-            .card {
-                padding: 20px;
+            .on-duty-list {
+                max-height: 280px;
             }
-
-            .form-group input,
-            .form-group select {
-                font-size: 18px;
-            }
-
-            .btn {
-                font-size: 17px;
-                padding: 18px;
-            }
-        }
-
-        button, a {
-            touch-action: manipulation;
         }
     </style>
 </head>
 <body>
-    <div class="header">
-        <a href="{{ url_for('index') }}" class="admin-link">Admin</a>
-        <h1>🚒 SVVFD Kiosk</h1>
-        <div class="subtitle">Enter your firefighter number to check in or out</div>
+    <div class="topbar">
+        <div class="brand">
+            <div class="mark"></div>
+            <div class="name">SVVFD</div>
+            <div class="label">Check-In Kiosk</div>
+        </div>
+        <div class="topbar-right">
+            <div class="clock" id="clock"></div>
+            <a href="{{ url_for('index') }}" class="admin-link">Admin</a>
+        </div>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             {% for category, message in messages %}
-            <div class="flash-message {{ 'error' if category == 'error' else '' }}" style="margin-top: 16px;">
+            <div class="flash-message {{ 'error' if category == 'error' else '' }}">
                 {{ message }}
             </div>
             {% endfor %}
@@ -328,110 +391,106 @@
     {% endwith %}
 
     <div class="layout">
-        <div class="column">
-            <div class="card">
-                <h2 class="card-title">Check In / Check Out</h2>
+        <div class="panel">
+            <div class="panel-title">Check In / Check Out</div>
 
-                <form id="kioskForm">
-                    <div class="form-group">
-                        <label for="firefighter_number">Firefighter Number:</label>
-                        <input type="number"
-                               id="firefighter_number"
-                               name="firefighter_number"
-                               placeholder="Enter your number"
-                               required
-                               autofocus
-                               autocomplete="off">
-                    </div>
+            <form id="kioskForm">
+                <div class="form-group">
+                    <label for="firefighter_number">Firefighter Number</label>
+                    <input type="number"
+                           id="firefighter_number"
+                           name="firefighter_number"
+                           placeholder="Enter your number"
+                           required
+                           autofocus
+                           autocomplete="off">
+                </div>
 
-                    <div class="form-group">
-                        <label for="activity">Activity:</label>
-                        <select name="activity" id="activity" required>
-                            {% for category in categories %}
-                            <option value="{{ category }}" {% if loop.first %}selected{% endif %}>
-                                {{ category }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                <div class="form-group">
+                    <label for="activity">Activity</label>
+                    <select name="activity" id="activity" required>
+                        {% for category in categories %}
+                        <option value="{{ category }}" {% if loop.first %}selected{% endif %}>
+                            {{ category }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
 
-                    <div class="button-group">
-                        <button type="button" class="btn btn-checkin" onclick="submitAction('checkin')">
-                            ✓ Check In
-                        </button>
-                        <button type="button" class="btn btn-checkout" onclick="submitAction('checkout')">
-                            ✗ Check Out
-                        </button>
-                    </div>
-                </form>
+                <div class="button-group">
+                    <button type="button" class="btn btn-checkin" onclick="submitAction('checkin')">
+                        Check In
+                    </button>
+                    <button type="button" class="btn btn-checkout" onclick="submitAction('checkout')">
+                        Check Out
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">Currently On Duty</div>
+            <div class="status-row">
+                <div class="status-count">{{ firefighters|selectattr('is_checked_in')|list|length }}</div>
+                <div class="status-label">on duty</div>
             </div>
 
-            <div class="card status-card">
-                <h2 class="card-title">Currently On Duty</h2>
-                <div class="status-row">
-                    <div class="status-count">{{ firefighters|selectattr('is_checked_in')|list|length }}</div>
-                    <div class="status-label">on duty</div>
-                </div>
-
-                <div class="on-duty-list">
-                    {% set on_duty = firefighters|selectattr('is_checked_in')|sort(attribute='full_name')|list %}
-                    {% if on_duty %}
-                        {% for ff in on_duty %}
-                        <div class="person-item">
-                            <div class="name">#{{ ff.fireman_number }} - {{ ff.full_name }}</div>
-                            <div class="activity">{{ ff.current_activity }}</div>
-                        </div>
-                        {% endfor %}
-                    {% else %}
-                        <div class="no-one">No one is currently checked in.</div>
-                    {% endif %}
-                </div>
+            <div class="on-duty-list">
+                {% set on_duty = firefighters|selectattr('is_checked_in')|sort(attribute='full_name')|list %}
+                {% if on_duty %}
+                    {% for ff in on_duty %}
+                    <div class="person-item">
+                        <div class="name">#{{ ff.fireman_number }} &mdash; {{ ff.full_name }}</div>
+                        <div class="activity">{{ ff.current_activity }}</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="no-one">No one is currently checked in.</div>
+                {% endif %}
             </div>
         </div>
 
         {% if show_qr %}
-        <div class="column">
-            <div class="card qr-card">
-                <h2 class="card-title">📱 Scan With Your Phone</h2>
-                <div class="qr-instruction">{{ kiosk_settings.kiosk_message }}</div>
-                <div class="qr-code-wrap" id="qr-code"></div>
-            </div>
+        <div class="panel qr-panel">
+            <div class="panel-title">Scan With Your Phone</div>
+            <div class="qr-instruction">{{ kiosk_settings.kiosk_message }}</div>
+            <div class="qr-code-wrap" id="qr-code"></div>
         </div>
         {% endif %}
     </div>
 
     <!-- Success Animation -->
     <div class="success-animation" id="successAnimation">
-        <div class="icon" id="successIcon">✓</div>
+        <div class="icon" id="successIcon">&#10003;</div>
         <div class="text" id="successText"></div>
     </div>
 
     <!-- Registration Modal -->
     <div class="modal-overlay" id="registrationModal">
         <div class="modal-content">
-            <h2 style="text-align: center; color: #333; margin-bottom: 20px;">Register New Firefighter</h2>
-            <p style="text-align: center; color: #666; margin-bottom: 25px;">
-                Number <span id="regNumber" style="font-weight: 700; color: #ff6b00;"></span> not found. Please register.
+            <h2 style="text-align: center; color: var(--text); margin-bottom: 20px; font-size: 20px;">Register New Firefighter</h2>
+            <p style="text-align: center; color: var(--text-dim); margin-bottom: 25px; font-size: 14px;">
+                Number <span id="regNumber" style="font-weight: 700; color: var(--accent);"></span> not found. Please register.
             </p>
 
             <form id="registrationForm">
                 <input type="hidden" id="regFirefighterNumber" name="fireman_number">
 
                 <div class="form-group">
-                    <label for="regFullName">Full Name:</label>
+                    <label for="regFullName">Full Name</label>
                     <input type="text"
                            id="regFullName"
                            name="full_name"
                            placeholder="Enter full name"
                            required
-                           style="width: 100%; padding: 15px; border: 2px solid #e0e0e6; border-radius: 10px; font-size: 18px;">
+                           style="width: 100%; padding: 14px; border: 1px solid var(--panel-border); border-radius: 8px; font-size: 18px; background: #0f131a; color: var(--text);">
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px;">
                     <button type="submit" class="btn btn-checkin">
-                        ✓ Register
+                        Register
                     </button>
-                    <button type="button" class="btn btn-cancel" onclick="closeRegistrationModal()" style="background: #999;">
+                    <button type="button" class="btn btn-cancel" onclick="closeRegistrationModal()">
                         Cancel
                     </button>
                 </div>
@@ -447,7 +506,7 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(0,0,0,0.6);
+            background: rgba(0,0,0,0.75);
             z-index: 3000;
             align-items: center;
             justify-content: center;
@@ -460,29 +519,32 @@
         }
 
         .modal-content {
-            background: white;
-            border-radius: 16px;
-            padding: 35px;
-            max-width: 550px;
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 500px;
             width: 100%;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
             max-height: 85vh;
             overflow-y: auto;
             margin: auto;
         }
 
         .btn-cancel {
-            padding: 20px;
+            padding: 18px;
             border: none;
-            border-radius: 10px;
-            font-size: 20px;
+            border-radius: 8px;
+            font-size: 16px;
             font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
             cursor: pointer;
             color: white;
+            background: #3a4150;
         }
 
         .btn-cancel:active {
-            transform: scale(0.96);
+            filter: brightness(0.85);
         }
     </style>
 
@@ -490,12 +552,24 @@
         {% if show_qr %}
         new QRCode(document.getElementById('qr-code'), {
             text: '{{ qr_url }}',
-            width: 220,
-            height: 220,
+            width: 190,
+            height: 190,
             colorDark: '#000000',
             colorLight: '#ffffff'
         });
         {% endif %}
+
+        function updateClock() {
+            const el = document.getElementById('clock');
+            const now = new Date();
+            let h = now.getHours();
+            const m = now.getMinutes().toString().padStart(2, '0');
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            el.textContent = `${h}:${m} ${ampm}`;
+        }
+        updateClock();
+        setInterval(updateClock, 1000 * 15);
 
         function submitAction(action) {
             const form = document.getElementById('kioskForm');
@@ -533,7 +607,7 @@
                     document.getElementById('activity').selectedIndex = 0;
                     setTimeout(() => {
                         location.reload();
-                    }, 2000);
+                    }, 1600);
                 } else if (data.needs_registration) {
                     showRegistrationModal(data.firefighter_number);
                 } else {
@@ -550,12 +624,12 @@
             const text = document.getElementById('successText');
             const animation = document.getElementById('successAnimation');
 
-            text.textContent = action === 'checkin' ? 'Checked In!' : 'Checked Out!';
+            text.textContent = action === 'checkin' ? 'Checked In' : 'Checked Out';
 
             animation.classList.add('show');
             setTimeout(() => {
                 animation.classList.remove('show');
-            }, 1800);
+            }, 1400);
         }
 
         function showRegistrationModal(firefighterNumber) {
