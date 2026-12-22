@@ -2767,7 +2767,8 @@ def get_kiosk_settings():
         'kiosk_timeout_seconds': '20',
         'kiosk_orientation': 'horizontal',
         'kiosk_qr_code': 'inventory',
-        'kiosk_message': 'Use your phone to scan the QR code below and start inspecting trucks.'
+        'kiosk_message': 'Use your phone to scan the QR code below and start inspecting trucks.',
+        'kiosk_theme': 'console'
     }
 
     try:
@@ -2808,13 +2809,14 @@ def update_kiosk_setting(setting_key, setting_value):
     """Update a specific kiosk setting"""
     return update_display_setting(setting_key, setting_value)
 
-def update_all_kiosk_settings(timeout_seconds, orientation, qr_code, message):
+def update_all_kiosk_settings(timeout_seconds, orientation, qr_code, message, theme='console'):
     """Update all kiosk settings at once"""
     try:
         update_display_setting('kiosk_timeout_seconds', str(timeout_seconds))
         update_display_setting('kiosk_orientation', orientation)
         update_display_setting('kiosk_qr_code', qr_code)
         update_display_setting('kiosk_message', message)
+        update_display_setting('kiosk_theme', theme)
         return True
     except Exception as e:
         print(f"Error updating kiosk settings: {e}")

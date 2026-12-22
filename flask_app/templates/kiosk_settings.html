@@ -271,6 +271,20 @@
                     </div>
 
                     <div class="form-group">
+                        <label for="theme">Kiosk Theme:</label>
+                        <select name="theme" id="theme" required>
+                            <option value="console" {% if settings.kiosk_theme == 'console' %}selected{% endif %}>Dark Console</option>
+                            <option value="warm" {% if settings.kiosk_theme == 'warm' %}selected{% endif %}>Warm Orange</option>
+                        </select>
+                        <div class="help-text">
+                            What the check-in screen looks like.
+                            <a href="{{ url_for('kiosk', preview_theme='console') }}" target="_blank">Preview Dark Console →</a>
+                            &nbsp;|&nbsp;
+                            <a href="{{ url_for('kiosk', preview_theme='warm') }}" target="_blank">Preview Warm Orange →</a>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
                         <label for="qr_code">QR Code to Display:</label>
                         <select name="qr_code" id="qr_code" required>
                             <option value="inventory" {% if settings.kiosk_qr_code == 'inventory' %}selected{% endif %}>📦 Inventory Management</option>

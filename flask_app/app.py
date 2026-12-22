@@ -281,6 +281,15 @@ def index():
     categories = [cat['name'] for cat in db_helpers.get_all_categories()]
     return render_template('index.html', show_new_user_form=show_new_user_form, categories=categories)
 
+KIOSK_THEMES = {'console', 'warm'}
+
+def get_kiosk_theme(kiosk_settings):
+    """Pick which kiosk theme to render. ?preview_theme=<theme> lets admins preview a theme without saving it."""
+    preview_theme = request.args.get('preview_theme')
+    if preview_theme in KIOSK_THEMES:
+        return preview_theme
+    return kiosk_settings.get('kiosk_theme', 'console')
+
 def get_kiosk_qr_context(kiosk_settings, base_url):
     """Determine which QR code (if any) the kiosk/welcome screens should show, based on kiosk settings"""
     qr_code_type = kiosk_settings.get('kiosk_qr_code', 'inventory')
@@ -330,8 +339,9 @@ def kiosk():
     kiosk_settings = db_helpers.get_kiosk_settings()
     base_url = request.url_root.rstrip('/')
     show_qr, qr_url, qr_type = get_kiosk_qr_context(kiosk_settings, base_url)
+    theme = get_kiosk_theme(kiosk_settings)
 
-    return render_template('kiosk.html',
+    return render_template(f'kiosk_{theme}.html',
                          firefighters=firefighters,
                          categories=categories,
                          kiosk_settings=kiosk_settings,
@@ -370,8 +380,9 @@ def welcome():
     kiosk_settings = db_helpers.get_kiosk_settings()
     base_url = request.url_root.rstrip('/')
     show_qr, qr_url, qr_code_type = get_kiosk_qr_context(kiosk_settings, base_url)
+    theme = get_kiosk_theme(kiosk_settings)
 
-    return render_template('welcome.html',
+    return render_template(f'welcome_{theme}.html',
                          firefighter_name=firefighter_name,
                          activity=activity,
                          show_qr=show_qr,
@@ -530,6 +541,7 @@ def update_kiosk_settings():
         orientation = request.form['orientation']
         qr_code = request.form['qr_code']
         message = request.form['message']
+        theme = request.form.get('theme', 'console')
 
         # Validate timeout range
         if timeout < 5 or timeout > 60:
@@ -546,8 +558,13 @@ def update_kiosk_settings():
             flash('Invalid QR code option')
             return redirect(url_for('kiosk_settings'))
 
+        # Validate theme
+        if theme not in KIOSK_THEMES:
+            flash('Invalid kiosk theme')
+            return redirect(url_for('kiosk_settings'))
+
         # Update settings
-        success = db_helpers.update_all_kiosk_settings(timeout, orientation, qr_code, message)
+        success = db_helpers.update_all_kiosk_settings(timeout, orientation, qr_code, message, theme)
 
         if success:
             flash('Kiosk settings updated successfully!')
