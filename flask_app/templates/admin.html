@@ -124,66 +124,92 @@
                 <div class="tc-title">Dashboard</div>
                 <div class="tc-desc">Statistics, analytics &amp; reports</div>
             </a>
+            {% if is_admin or 'inspections' in permitted_areas %}
             <a href="{{ url_for('inspections_menu') }}" class="tool-card accent-blue">
                 <div class="tc-title">Vehicle Inspections</div>
                 <div class="tc-desc">6-day inspection tracking</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'maintenance' in permitted_areas %}
             <a href="{{ url_for('maintenance_menu') }}" class="tool-card accent-blue">
                 <div class="tc-title">Maintenance</div>
                 <div class="tc-desc">Work orders &amp; repairs</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'vehicles_admin' in permitted_areas %}
             <a href="{{ url_for('manage_vehicles') }}" class="tool-card accent-teal">
                 <div class="tc-title">Fleet Management</div>
                 <div class="tc-desc">Add &amp; manage vehicles</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'inventory' in permitted_areas %}
             <a href="{{ url_for('inventory_menu') }}" class="tool-card accent-green">
                 <div class="tc-title">Inventory</div>
                 <div class="tc-desc">Equipment &amp; supplies</div>
             </a>
+            {% endif %}
             <a href="{{ url_for('alerts_dashboard') }}" class="tool-card accent-red">
                 <div class="tc-title">Alerts Dashboard</div>
                 <div class="tc-desc">Warnings &amp; notifications</div>
             </a>
+            {% if is_admin or 'vehicles_admin' in permitted_areas %}
             <a href="{{ url_for('manage_stations') }}" class="tool-card accent-blue">
                 <div class="tc-title">Manage Stations</div>
                 <div class="tc-desc">Fire station locations</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'inspections' in permitted_areas %}
             <a href="{{ url_for('manage_checklist_items') }}" class="tool-card accent-pink">
                 <div class="tc-title">Checklist Items</div>
                 <div class="tc-desc">Configure inspection checks</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'backups' in permitted_areas %}
             <a href="{{ url_for('backup_management') }}" class="tool-card accent-sky">
                 <div class="tc-title">Backup Management</div>
                 <div class="tc-desc">Database backups &amp; restore</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'kiosk_settings' in permitted_areas %}
             <a href="{{ url_for('kiosk_settings') }}" class="tool-card accent-gold">
                 <div class="tc-title">Kiosk Settings</div>
                 <div class="tc-desc">Configure welcome screen</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'user_management' in permitted_areas %}
             <a href="{{ url_for('user_management') }}" class="tool-card accent-purple">
                 <div class="tc-title">User Management</div>
                 <div class="tc-desc">Users, roles &amp; permissions</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'hose_testing' in permitted_areas %}
             <a href="{{ url_for('iso_hose_testing') }}" class="tool-card accent-orange">
                 <div class="tc-title">ISO Hose Testing</div>
                 <div class="tc-desc">Annual hose testing &amp; compliance</div>
             </a>
+            {% endif %}
             <a href="{{ url_for('alerts_dashboard') }}" class="tool-card" style="border-left-color:#1a237e; background: linear-gradient(135deg, #1a237e 0%, #2a5298 100%);">
                 <div class="tc-title" style="color:white;">TV Display Screen</div>
                 <div class="tc-desc" style="color:rgba(255,255,255,0.75);">Manage display &amp; SignPresenter setup</div>
             </a>
+            {% if is_admin or 'radio' in permitted_areas %}
             <a href="{{ url_for('radio_live') }}" class="tool-card" style="border-left-color:#166534; background: linear-gradient(135deg, #14532d 0%, #166534 100%);">
                 <div class="tc-title" style="color:white;">Live Radio</div>
                 <div class="tc-desc" style="color:rgba(255,255,255,0.75);">154.460 MHz live dispatch transcription</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'scba' in permitted_areas %}
             <a href="{{ url_for('scba_bottles') }}" class="tool-card" style="border-left-color:#1e3a5f; background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);">
                 <div class="tc-title" style="color:white;">SCBA Air Bottles</div>
                 <div class="tc-desc" style="color:rgba(255,255,255,0.75);">Inventory &amp; hydro test tracking</div>
             </a>
+            {% endif %}
+            {% if is_admin or 'hydrants' in permitted_areas %}
             <a href="{{ url_for('hydrants') }}" class="tool-card" style="border-left-color:#7f1d1d; background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%);">
                 <div class="tc-title" style="color:white;">Fire Hydrants</div>
                 <div class="tc-desc" style="color:rgba(255,255,255,0.75);">Locations, map &amp; flow tests</div>
             </a>
+            {% endif %}
         </div>
     </div>
 
