@@ -137,6 +137,42 @@
             white-space: pre-wrap;
         }
 
+        .attachments-section {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .attachments-section strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 15px;
+        }
+
+        .attachments-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .attachment-link {
+            display: inline-block;
+            background: #1a237e;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .attachment-link:active {
+            transform: scale(0.98);
+        }
+
         .no-history {
             text-align: center;
             padding: 40px 20px;
@@ -202,6 +238,19 @@
                 <div class="notes-section">
                     <strong>Work Notes:</strong>
                     <p>{{ record.notes }}</p>
+                </div>
+                {% endif %}
+
+                {% if record.attachments %}
+                <div class="attachments-section">
+                    <strong>Invoices/Receipts:</strong>
+                    <div class="attachments-list">
+                        {% for attachment in record.attachments %}
+                        <a href="{{ url_for('static', filename='uploads/maintenance/' + attachment) }}" target="_blank" class="attachment-link">
+                            {% if attachment.lower().endswith('.pdf') %}📄{% else %}🖼️{% endif %} Invoice {{ loop.index }}
+                        </a>
+                        {% endfor %}
+                    </div>
                 </div>
                 {% endif %}
             </div>

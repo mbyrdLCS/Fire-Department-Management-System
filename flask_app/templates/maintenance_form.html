@@ -146,7 +146,7 @@
     </div>
 
     <div class="container">
-        <form method="POST" action="{{ url_for('submit_maintenance') }}" id="maintenanceForm">
+        <form method="POST" action="{{ url_for('submit_maintenance') }}" id="maintenanceForm" enctype="multipart/form-data">
             <input type="hidden" name="vehicle_id" value="{{ vehicle.id }}">
 
             <!-- Work Type -->
@@ -212,6 +212,13 @@
                 <label for="notes">Work Notes</label>
                 <textarea name="notes" id="notes" placeholder="Detailed description of work performed, issues found, and any recommendations..."></textarea>
                 <div class="helper-text">Be as detailed as possible for future reference</div>
+            </div>
+
+            <!-- Invoice/Receipt Upload -->
+            <div class="form-section">
+                <label for="invoice_files">Attach Invoice/Receipt</label>
+                <input type="file" name="invoice_files" id="invoice_files" accept="image/*,.pdf" multiple>
+                <div class="helper-text">Take a photo of the invoice or receipt (or attach a PDF). You can attach more than one.</div>
             </div>
 
             <!-- Submit Section -->
