@@ -9,6 +9,7 @@ import pytz
 from io import StringIO, BytesIO
 import csv
 import os
+import threading
 import logging
 from logging.handlers import RotatingFileHandler
 from dotenv import load_dotenv
@@ -146,33 +147,16 @@ _backup_check_state = {
     'dropbox': None,        # last time we checked Dropbox
     'local': None,          # last time we checked local
     'dropbox_client': None, # cached Dropbox client (reuse across checks)
+    'running': False,       # True while a background backup check is in flight
 }
 
 # How often (in seconds) to check if a backup is due
 BACKUP_CHECK_INTERVAL = 1800  # 30 minutes
 
-@app.before_request
-def check_and_trigger_backups():
-    """Check if backups are due and trigger them. Skips non-admin routes."""
-
-    # Skip backup checks for display page, static files, and API endpoints
-    # These fire too frequently and don't need to trigger backups
-    path = request.path
-    if path.startswith('/display') or path.startswith('/static') or path.startswith('/api/'):
-        return
-
-    now = datetime.now()
-    now_utc = datetime.now(pytz.UTC)
-
+def _run_backup_checks(now, now_utc):
+    """Does the actual (network-touching) backup check/upload work. Runs in a
+    background thread so a slow/hung Dropbox call never blocks a page request."""
     try:
-        # Only check every 30 minutes
-        last_check = _backup_check_state['dropbox']
-        if last_check is not None and (now - last_check).total_seconds() < BACKUP_CHECK_INTERVAL:
-            return
-
-        _backup_check_state['dropbox'] = now
-        _backup_check_state['local'] = now
-
         # --- Dropbox backup check ---
         dropbox_interval = float(db_helpers.get_setting('dropbox_backup_interval_hours', '0.5'))
 
@@ -215,10 +199,40 @@ def check_and_trigger_backups():
                 db_helpers.create_database_backup()
 
     except Exception as e:
-        # Don't let backup failures break requests
+        # This runs in a background thread, so there's no request to protect -
+        # just log it so it's visible without crashing anything.
         logger.error(f"Backup trigger error: {str(e)}")
         import traceback
         logger.error(traceback.format_exc())
+    finally:
+        _backup_check_state['running'] = False
+
+@app.before_request
+def check_and_trigger_backups():
+    """Check if backups are due and, if so, kick off the actual check/upload in a
+    background thread so a slow Dropbox response can't freeze the whole site."""
+
+    # Skip backup checks for display page, static files, and API endpoints
+    # These fire too frequently and don't need to trigger backups
+    path = request.path
+    if path.startswith('/display') or path.startswith('/static') or path.startswith('/api/'):
+        return
+
+    now = datetime.now()
+    now_utc = datetime.now(pytz.UTC)
+
+    # Only check every 30 minutes, and never start a second check while one is still running
+    last_check = _backup_check_state['dropbox']
+    if last_check is not None and (now - last_check).total_seconds() < BACKUP_CHECK_INTERVAL:
+        return
+    if _backup_check_state['running']:
+        return
+
+    _backup_check_state['dropbox'] = now
+    _backup_check_state['local'] = now
+    _backup_check_state['running'] = True
+
+    threading.Thread(target=_run_backup_checks, args=(now, now_utc), daemon=True).start()
 
 # Template filters
 @app.template_filter('fromisoformat')
