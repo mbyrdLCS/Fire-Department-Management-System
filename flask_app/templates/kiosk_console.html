@@ -125,7 +125,7 @@
         .layout {
             flex: 1 1 auto;
             display: grid;
-            grid-template-columns: 440px 260px 320px;
+            grid-template-columns: 1.6fr 1fr 1.3fr;
             gap: 1px;
             background: var(--panel-border);
             min-height: 0;
@@ -272,6 +272,13 @@
             flex-direction: column;
             align-items: flex-start;
             gap: 5px;
+            cursor: pointer;
+            transition: border-color 0.12s, background 0.12s;
+        }
+
+        .person-item:active {
+            background: #1c222d;
+            border-color: var(--accent);
         }
 
         .person-item .name {
@@ -301,6 +308,7 @@
         /* QR panel */
         .qr-panel {
             align-items: center;
+            justify-content: center;
             text-align: center;
         }
 
@@ -447,7 +455,7 @@
                 {% set on_duty = firefighters|selectattr('is_checked_in')|sort(attribute='full_name')|list %}
                 {% if on_duty %}
                     {% for ff in on_duty %}
-                    <div class="person-item">
+                    <div class="person-item" onclick='openCheckoutModal({{ ff.fireman_number|tojson }}, {{ ff.full_name|tojson }})'>
                         <div class="name">#{{ ff.fireman_number }} &mdash; {{ ff.full_name }}</div>
                         <div class="activity">{{ ff.current_activity }}</div>
                     </div>
@@ -503,6 +511,25 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Checkout Confirmation Modal -->
+    <div class="modal-overlay" id="checkoutModal">
+        <div class="modal-content" style="max-width: 420px;">
+            <h2 style="text-align: center; color: var(--text); margin-bottom: 12px; font-size: 20px;">Check Out?</h2>
+            <p style="text-align: center; color: var(--text-dim); margin-bottom: 25px; font-size: 16px;">
+                <span id="checkoutName" style="font-weight: 700; color: var(--text);"></span>
+            </p>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <button type="button" class="btn btn-checkout" onclick="confirmCheckoutAction()">
+                    Check Out
+                </button>
+                <button type="button" class="btn btn-cancel" onclick="closeCheckoutModal()">
+                    Cancel
+                </button>
+            </div>
         </div>
     </div>
 
@@ -653,6 +680,49 @@
             document.getElementById('kioskForm').reset();
             document.getElementById('activity').selectedIndex = 0;
             document.getElementById('firefighter_number').focus();
+        }
+
+        let checkoutNumber = null;
+
+        function openCheckoutModal(firefighterNumber, fullName) {
+            checkoutNumber = firefighterNumber;
+            document.getElementById('checkoutName').textContent = `Check out #${firefighterNumber} — ${fullName}?`;
+            document.getElementById('checkoutModal').classList.add('show');
+        }
+
+        function closeCheckoutModal() {
+            checkoutNumber = null;
+            document.getElementById('checkoutModal').classList.remove('show');
+        }
+
+        function confirmCheckoutAction() {
+            if (!checkoutNumber) return;
+
+            const formData = new FormData();
+            formData.append('firefighter_number', checkoutNumber);
+            formData.append('action', 'checkout');
+
+            fetch('{{ url_for("clock_in_out") }}', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                closeCheckoutModal();
+                if (data.success) {
+                    showSuccess('checkout');
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1200);
+                } else {
+                    alert(data.message || 'An error occurred');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                closeCheckoutModal();
+                alert('An error occurred. Please try again.');
+            });
         }
 
         document.getElementById('registrationForm').addEventListener('submit', function(e) {
