@@ -125,7 +125,7 @@
         .layout {
             flex: 1 1 auto;
             display: grid;
-            grid-template-columns: 360px 1fr 320px;
+            grid-template-columns: 440px 260px 320px;
             gap: 1px;
             background: var(--panel-border);
             min-height: 0;
@@ -183,6 +183,13 @@
             font-size: 17px;
         }
 
+        #firefighter_number {
+            font-size: 38px;
+            font-weight: 700;
+            padding: 20px 16px;
+            text-align: center;
+        }
+
         .form-group input::placeholder {
             color: var(--text-faint);
         }
@@ -236,7 +243,7 @@
         }
 
         .status-count {
-            font-size: 34px;
+            font-size: 26px;
             font-weight: 800;
             color: var(--green);
             font-variant-numeric: tabular-nums;
@@ -258,25 +265,26 @@
         .person-item {
             background: #0f131a;
             border: 1px solid var(--panel-border);
-            padding: 12px 14px;
+            padding: 10px 12px;
             border-radius: 8px;
             margin-bottom: 8px;
             display: flex;
-            justify-content: space-between;
-            align-items: center;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 5px;
         }
 
         .person-item .name {
-            font-size: 15px;
+            font-size: 13px;
             font-weight: 600;
             color: var(--text);
         }
 
         .person-item .activity {
-            font-size: 11px;
+            font-size: 10px;
             color: var(--text-dim);
             background: #1c222d;
-            padding: 4px 10px;
+            padding: 3px 9px;
             border-radius: 5px;
             text-transform: uppercase;
             letter-spacing: 0.4px;
