@@ -74,6 +74,14 @@ os.makedirs(VEHICLE_UPLOAD_FOLDER, exist_ok=True)
 def allowed_image_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_IMAGE_EXTENSIONS
 
+# Maintenance invoice/receipt upload configuration
+MAINTENANCE_UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'uploads', 'maintenance')
+ALLOWED_INVOICE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf'}
+os.makedirs(MAINTENANCE_UPLOAD_FOLDER, exist_ok=True)
+
+def allowed_invoice_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_INVOICE_EXTENSIONS
+
 # Timezone configuration
 central = pytz.timezone('America/Chicago')
 
@@ -2283,6 +2291,16 @@ def submit_maintenance():
             if firefighter:
                 firefighter_id = firefighter['id']
 
+        # Handle invoice/receipt uploads (photo or PDF, multiple allowed)
+        attachment_filenames = []
+        for index, file in enumerate(request.files.getlist('invoice_files')):
+            if file and file.filename and allowed_invoice_file(file.filename):
+                filename = secure_filename(file.filename)
+                filename = f"{int(datetime.now().timestamp())}_{index}_{filename}"
+                file.save(os.path.join(MAINTENANCE_UPLOAD_FOLDER, filename))
+                attachment_filenames.append(filename)
+        attachments = ','.join(attachment_filenames)
+
         # Create maintenance record
         success, result = db_helpers.create_maintenance_record(
             vehicle_id=vehicle_id,
@@ -2292,7 +2310,8 @@ def submit_maintenance():
             cost=cost_value,
             parts_used=parts_used,
             notes=notes,
-            firefighter_id=firefighter_id
+            firefighter_id=firefighter_id,
+            attachments=attachments
         )
 
         if success:

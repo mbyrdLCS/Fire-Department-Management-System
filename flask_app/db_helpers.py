@@ -1151,7 +1151,7 @@ def get_inspection_details(inspection_id):
 
 # ========== MAINTENANCE FUNCTIONS ==========
 
-def create_maintenance_record(vehicle_id, work_type, performed_by, performed_date, cost=None, parts_used='', notes='', firefighter_id=None):
+def create_maintenance_record(vehicle_id, work_type, performed_by, performed_date, cost=None, parts_used='', notes='', firefighter_id=None, attachments=''):
     """Create a new maintenance record"""
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -1159,9 +1159,9 @@ def create_maintenance_record(vehicle_id, work_type, performed_by, performed_dat
     try:
         cursor.execute('''
             INSERT INTO maintenance_records
-            (vehicle_id, work_type, performed_by, performed_date, cost, parts_used, notes, firefighter_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (vehicle_id, work_type, performed_by, performed_date, cost, parts_used, notes, firefighter_id))
+            (vehicle_id, work_type, performed_by, performed_date, cost, parts_used, notes, firefighter_id, attachments)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (vehicle_id, work_type, performed_by, performed_date, cost, parts_used, notes, firefighter_id, attachments))
 
         conn.commit()
         record_id = cursor.lastrowid
@@ -1180,7 +1180,7 @@ def get_maintenance_records_for_vehicle(vehicle_id, limit=50):
 
     cursor.execute('''
         SELECT mr.id, mr.work_type, mr.performed_by, mr.performed_date, mr.cost, mr.parts_used, mr.notes,
-               f.full_name as firefighter_name
+               f.full_name as firefighter_name, mr.attachments
         FROM maintenance_records mr
         LEFT JOIN firefighters f ON mr.firefighter_id = f.id
         WHERE mr.vehicle_id = ?
@@ -1198,7 +1198,8 @@ def get_maintenance_records_for_vehicle(vehicle_id, limit=50):
             'cost': row[4],
             'parts_used': row[5],
             'notes': row[6],
-            'firefighter_name': row[7]
+            'firefighter_name': row[7],
+            'attachments': row[8].split(',') if row[8] else []
         })
 
     conn.close()
